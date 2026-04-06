@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Creator Suite Invoicing</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { 
+                        // Changed from blue to a sleek, dark monochrome accent to match the logo
+                        accent: '#27272a', // Zinc-800
+                        'accent-light': '#f4f4f5', // Zinc-100
+                        'accent-dark': '#18181b' // Zinc-900
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for clean look */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .hide-print { display: block; }
+
+        /* Custom Animations */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+        .delay-100 { animation-delay: 100ms; }
+        .delay-200 { animation-delay: 200ms; }
+        .delay-300 { animation-delay: 300ms; }
+        .delay-400 { animation-delay: 400ms; }
+        .delay-500 { animation-delay: 500ms; }
+        
+        /* Smooth transitions for interactive elements */
+        input, select, button, .peer-checked\:bg-accent-light {
+            transition: all 0.2s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-950 text-gray-800 dark:text-gray-100 font-sans antialiased min-h-screen transition-colors duration-300">
+
+    <header class="bg-white dark:bg-gray-900 shadow-sm border-b border-gray-200 dark:border-gray-800 py-6 px-4 flex justify-between items-center relative transition-colors duration-300">
+        <div class="flex-1 flex items-center pl-4 animate-fade-in">
+            <img src="logo.png" alt="Creator Suite Logo" class="h-10 w-10 object-contain mr-3 dark:invert rounded-md bg-black dark:bg-transparent p-1" onerror="this.style.display='none'">
+        </div> 
+        <div class="text-center flex-1 animate-fade-in delay-100">
+            <h1 class="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight uppercase">Creator <span class="text-accent dark:text-gray-400">Suite</span></h1>
+            <p class="text-gray-500 dark:text-gray-400 mt-1 font-medium tracking-wide text-sm">Create. Send. Get Paid.</p>
+        </div>
+        <div class="flex-1 flex justify-end pr-4 animate-fade-in delay-200">
+            <button onclick="toggleDarkMode()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition text-gray-600 dark:text-gray-300 focus:outline-none ring-2 ring-transparent hover:ring-gray-200 dark:hover:ring-gray-700" title="Toggle Dark Mode">
+                <svg id="theme-toggle-light-icon" class="hidden w-5 h-5 dark:block" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"></path>
+                </svg>
+                <svg id="theme-toggle-dark-icon" class="w-5 h-5 dark:hidden" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 lg:p-8 flex flex-col lg:flex-row gap-8">
+        
+        <div class="lg:w-1/2 space-y-6">
+            <form id="invoiceForm" class="space-y-6" onsubmit="event.preventDefault();">
+                
+                <section class="animate-fade-in delay-100 bg-white dark:bg-gray-900 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 hover:shadow-md transition-shadow">
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-4 border-b dark:border-gray-800 pb-2 uppercase tracking-wide text-sm">A. Basic Info</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="col-span-full">
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Upload Logo</label>
+                            <input type="file" id="logoInput" accept="image/*" class="w-full text-sm text-gray-500 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 dark:file:bg-gray-800 dark:file:text-gray-300 dark:hover:file:bg-gray-700 cursor-pointer transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Invoice Number</label>
+                            <input type="text" id="invNum" value="INV-001" class="w-full p-2.5 border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg focus:ring-2 focus:ring-accent focus:border-accent outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Currency</label>
+                            <select id="currency" class="w-full p-2.5 border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg focus:ring-2 focus:ring-accent outline-none cursor-pointer">
+                                <option value="$">USD ($)</option>
+                                <option value="€">EUR (€)</option>
+                                <option value="£">GBP (£)</option>
+                                <option value="₹">INR (₹)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Issue Date</label>
+                            <input type="date" id="issueDate" class="w-full p-2.5 border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg focus:ring-2 focus:ring-accent outline-none cursor-pointer">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Due Date</label>
+                            <input type="date" id="dueDate" class="w-full p-2.5 border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg focus:ring-2 focus:ring-accent outline-none cursor-pointer">
+                        </div>
+                    </div>
+                </section>
+
+                <section class="animate-fade-in delay-200 bg-white dark:bg-gray-900 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 hover:shadow-md transition-shadow">
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-4 border-b dark:border-gray-800 pb-2 uppercase tracking-wide text-sm">B. Client Info</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Client Name</label>
+                            <input type="text" id="clientName" placeholder="Client or Company Name" class="w-full p-2.5 border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg focus:ring-2 focus:ring-accent outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Client Email</label>
+                            <input type="email" id="clientEmail" placeholder="client@example.com" class="w-full p-2.5 border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg focus:ring-2 focus:ring-accent outline-none">
+                        </div>
+                    </div>
+                </section>
+
+                <section class="animate-fade-in delay-300 bg-white dark:bg-gray-900 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 hover:shadow-md transition-shadow">
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-4 border-b dark:border-gray-800 pb-2 uppercase tracking-wide text-sm">C. Items</h2>
+                    <div id="itemsContainer" class="space-y-3">
+                        </div>
+                    <button type="button" onclick="addItem()" class="mt-4 text-gray-700 dark:text-gray-300 font-bold text-sm flex items-center hover:text-black dark:hover:text-white transition bg-gray-100 dark:bg-gray-800 px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700">
+                        + Add Item
+                    </button>
+                </section>
+
+                <section class="animate-fade-in delay-400 bg-white dark:bg-gray-900 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 hover:shadow-md transition-shadow">
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-4 border-b dark:border-gray-800 pb-2 uppercase tracking-wide text-sm">D. Payment Option</h2>
+                    <div class="flex gap-4 mb-4">
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="payOption" value="full" class="peer hidden" checked onchange="togglePaymentOption()">
+                            <div class="text-center p-3 border border-gray-300 dark:border-gray-700 rounded-lg peer-checked:bg-gray-100 dark:peer-checked:bg-gray-800 peer-checked:border-gray-900 dark:peer-checked:border-gray-400 peer-checked:text-gray-900 dark:peer-checked:text-white font-semibold text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition shadow-sm">Full Payment</div>
+                        </label>
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="payOption" value="split" class="peer hidden" onchange="togglePaymentOption()">
+                            <div class="text-center p-3 border border-gray-300 dark:border-gray-700 rounded-lg peer-checked:bg-gray-100 dark:peer-checked:bg-gray-800 peer-checked:border-gray-900 dark:peer-checked:border-gray-400 peer-checked:text-gray-900 dark:peer-checked:text-white font-semibold text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition shadow-sm">Split Payment</div>
+                        </label>
+                    </div>
+                    
+                    <div id="splitDetails" class="hidden grid-cols-2 gap-4 bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg border border-gray-200 dark:border-gray-700 mt-2">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Before (Deposit)</label>
+                            <input type="text" id="splitBefore" placeholder="e.g. 50% or $500" class="w-full p-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-lg outline-none focus:ring-2 focus:ring-accent">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">After (Balance)</label>
+                            <input type="text" id="splitAfter" placeholder="e.g. 50% or $500" class="w-full p-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-lg outline-none focus:ring-2 focus:ring-accent">
+                        </div>
+                    </div>
+                </section>
+
+                <section class="animate-fade-in delay-500 bg-white dark:bg-gray-900 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 hover:shadow-md transition-shadow">
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-4 border-b dark:border-gray-800 pb-2 uppercase tracking-wide text-sm">E. Payment Method</h2>
+                    <div class="flex gap-2 sm:gap-4 mb-4">
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="payMethod" value="bank" class="peer hidden" checked onchange="togglePaymentMethod()">
+                            <div class="text-center p-2 sm:p-3 border border-gray-300 dark:border-gray-700 rounded-lg peer-checked:bg-gray-100 dark:peer-checked:bg-gray-800 peer-checked:border-gray-900 dark:peer-checked:border-gray-400 peer-checked:text-gray-900 dark:peer-checked:text-white font-semibold text-sm sm:text-base text-gray-500 dark:text-gray-400 transition shadow-sm">Bank</div>
+                        </label>
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="payMethod" value="upi" class="peer hidden" onchange="togglePaymentMethod()">
+                            <div class="text-center p-2 sm:p-3 border border-gray-300 dark:border-gray-700 rounded-lg peer-checked:bg-gray-100 dark:peer-checked:bg-gray-800 peer-checked:border-gray-900 dark:peer-checked:border-gray-400 peer-checked:text-gray-900 dark:peer-checked:text-white font-semibold text-sm sm:text-base text-gray-500 dark:text-gray-400 transition shadow-sm">UPI</div>
+                        </label>
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="payMethod" value="qr" class="peer hidden" onchange="togglePaymentMethod()">
+                            <div class="text-center p-2 sm:p-3 border border-gray-300 dark:border-gray-700 rounded-lg peer-checked:bg-gray-100 dark:peer-checked:bg-gray-800 peer-checked:border-gray-900 dark:peer-checked:border-gray-400 peer-checked:text-gray-900 dark:peer-checked:text-white font-semibold text-sm sm:text-base text-gray-500 dark:text-gray-400 transition shadow-sm">QR Code</div>
+                        </label>
+                    </div>
+
+                    <div id="bankDetails" class="space-y-3 bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg border border-gray-200 dark:border-gray-700 mt-2">
+                        <input type="text" id="bankName" placeholder="Bank Name" class="w-full p-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-lg outline-none focus:ring-2 focus:ring-accent">
+                        <input type="text" id="bankAcc" placeholder="Account Number" class="w-full p-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-lg outline-none focus:ring-2 focus:ring-accent">
+                        <input type="text" id="bankIfsc" placeholder="Routing / IFSC Code" class="w-full p-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-lg outline-none focus:ring-2 focus:ring-accent">
+                    </div>
+
+                    <div id="upiDetails" class="hidden bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg border border-gray-200 dark:border-gray-700 mt-2">
+                        <input type="text" id="upiId" placeholder="Enter UPI ID (e.g. name@bank)" class="w-full p-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-lg outline-none focus:ring-2 focus:ring-accent">
+                    </div>
+
+                    <div id="qrDetails" class="hidden bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg border border-gray-200 dark:border-gray-700 mt-2">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Upload QR Code Image</label>
+                        <input type="file" id="qrInput" accept="image/*" class="w-full text-sm text-gray-500 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-gray-200 file:text-gray-800 dark:file:bg-gray-700 dark:file:text-white cursor-pointer hover:file:bg-gray-300 transition">
+                    </div>
+                </section>
+            </form>
+        </div>
+
+        <div class="lg:w-1/2">
+            <div class="sticky top-6 flex flex-col gap-4 animate-fade-in delay-300">
+                
+                <div class="flex justify-between items-center bg-white dark:bg-gray-900 p-4 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 transition-colors duration-200">
+                    <span class="font-bold uppercase tracking-wider text-sm text-gray-800 dark:text-gray-200 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                        Live Preview
+                    </span>
+                    <button onclick="downloadPDF()" class="bg-gray-900 dark:bg-gray-100 hover:bg-black dark:hover:bg-white text-white dark:text-gray-900 px-6 py-2.5 rounded-lg shadow-md transition font-bold text-sm uppercase tracking-wide flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Generate PDF
+                    </button>
+                </div>
+
+                <div class="w-full overflow-x-auto bg-gray-200 dark:bg-gray-800 border dark:border-gray-700 p-2 sm:p-4 rounded-xl transition-colors duration-200 shadow-inner">
+                    
+                    <div id="invoicePreview" class="bg-white w-[800px] min-h-[1000px] p-12 mx-auto shadow-md relative text-gray-800 border border-gray-100">
+                        
+                        <div class="flex justify-between items-start mb-12">
+                            <div class="w-48 h-auto">
+                                <img id="previewLogo" src="" alt="Logo" class="hidden max-w-full max-h-24 object-contain">
+                            </div>
+                            <div class="text-right">
+                                <h1 class="text-5xl font-black text-gray-900 tracking-widest uppercase">Invoice</h1>
+                                <p class="text-gray-500 mt-2 font-medium"># <span id="prevInvNum">INV-001</span></p>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between mb-12">
+                            <div>
+                                <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Bill To:</h3>
+                                <p id="prevClientName" class="font-extrabold text-xl text-gray-900">Client Name</p>
+                                <p id="prevClientEmail" class="text-gray-600 font-medium">client@example.com</p>
+                            </div>
+                            <div class="text-right">
+                                <div class="mb-3">
+                                    <span class="text-xs font-bold text-gray-400 uppercase tracking-widest block mb-1">Issue Date</span>
+                                    <span id="prevIssueDate" class="font-bold text-gray-800 text-lg">--/--/----</span>
+                                </div>
+                                <div>
+                                    <span class="text-xs font-bold text-gray-400 uppercase tracking-widest block mb-1">Due Date</span>
+                                    <span id="prevDueDate" class="font-bold text-gray-800 text-lg">--/--/----</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <table class="w-full mb-8 text-left border-collapse">
+                            <thead>
+                                <tr class="border-b-2 border-gray-900 text-gray-900">
+                                    <th class="py-4 font-black uppercase text-xs tracking-widest w-3/5">Item Description</th>
+                                    <th class="py-4 font-black uppercase text-xs tracking-widest text-center">Qty</th>
+                                    <th class="py-4 font-black uppercase text-xs tracking-widest text-right">Price</th>
+                                    <th class="py-4 font-black uppercase text-xs tracking-widest text-right">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody id="prevItemsBody">
+                                </tbody>
+                        </table>
+
+                        <div class="flex justify-end mb-12">
+                            <div class="w-2/5">
+                                <div class="flex justify-between border-t-2 border-gray-900 pt-4">
+                                    <span class="font-black text-xl uppercase tracking-wider text-gray-900">Total:</span>
+                                    <span class="font-black text-xl text-gray-900"><span class="prevCurrency">$</span><span id="prevTotal">0.00</span></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-16 pt-8 border-t border-gray-200">
+                            <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Payment Details</h3>
+                            
+                            <div id="prevSplitBox" class="mb-4 hidden text-sm bg-gray-50 border border-gray-200 p-4 rounded-lg text-gray-700">
+                                <span class="font-bold text-gray-900 uppercase tracking-wide text-xs block mb-1">Split Payment Terms:</span> 
+                                Deposit: <span id="prevSplitBefore" class="font-bold text-gray-900"></span> <span class="mx-2 text-gray-300">|</span> Balance: <span id="prevSplitAfter" class="font-bold text-gray-900"></span>
+                            </div>
+
+                            <div class="text-sm text-gray-600 bg-gray-50 p-4 rounded-lg border border-gray-100">
+                                <div id="prevBankBox" class="hidden space-y-1">
+                                    <p><span class="font-bold text-gray-800 w-32 inline-block">Bank Name:</span> <span id="prevBankName" class="text-gray-900"></span></p>
+                                    <p><span class="font-bold text-gray-800 w-32 inline-block">Account No:</span> <span id="prevBankAcc" class="text-gray-900 font-mono"></span></p>
+                                    <p><span class="font-bold text-gray-800 w-32 inline-block">Routing/IFSC:</span> <span id="prevBankIfsc" class="text-gray-900 font-mono"></span></p>
+                                </div>
+                                <div id="prevUpiBox" class="hidden">
+                                    <p><span class="font-bold text-gray-800 w-32 inline-block">UPI ID:</span> <span id="prevUpiId" class="text-gray-900 font-mono"></span></p>
+                                </div>
+                                <div id="prevQrBox" class="hidden">
+                                    <p class="font-bold text-gray-800 mb-3 uppercase tracking-wide text-xs">Scan to Pay</p>
+                                    <img id="previewQr" src="" class="w-32 h-32 object-contain hidden border border-gray-200 rounded-lg p-2 bg-white">
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- Dark Mode Logic ---
+        if (localStorage.getItem('color-theme') === 'dark' || (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+
+        function toggleDarkMode() {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('color-theme', 'light');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('color-theme', 'dark');
+            }
+        }
+
+        // --- State Management ---
+        let items = [ { id: Date.now(), name: '', qty: 1, price: 0 } ];
+
+        // --- Initialize ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('issueDate').value = today;
+            
+            let nextWeek = new Date();
+            nextWeek.setDate(nextWeek.getDate() + 7);
+            document.getElementById('dueDate').value = nextWeek.toISOString().split('T')[0];
+
+            renderItems();
+            updatePreview();
+            togglePaymentMethod(); 
+
+            document.getElementById('invoiceForm').addEventListener('input', updatePreview);
+            document.getElementById('currency').addEventListener('change', updatePreview);
+        });
+
+        // --- Items Logic ---
+        function renderItems() {
+            const container = document.getElementById('itemsContainer');
+            container.innerHTML = '';
+
+            items.forEach((item) => {
+                const row = document.createElement('div');
+                row.className = 'flex flex-col sm:flex-row gap-3 items-end bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg border border-gray-200 dark:border-gray-700 transition-colors animate-fade-in';
+                row.innerHTML = `
+                    <div class="flex-1 w-full">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Description</label>
+                        <input type="text" placeholder="Item name" value="${item.name}" oninput="updateItem(${item.id}, 'name', this.value)" class="w-full p-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-lg outline-none text-sm focus:ring-2 focus:ring-accent transition">
+                    </div>
+                    <div class="w-full sm:w-24">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Qty</label>
+                        <input type="number" min="1" value="${item.qty}" oninput="updateItem(${item.id}, 'qty', this.value)" class="w-full p-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-lg outline-none text-sm focus:ring-2 focus:ring-accent transition">
+                    </div>
+                    <div class="w-full sm:w-32">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">Price</label>
+                        <input type="number" min="0" step="0.01" value="${item.price}" oninput="updateItem(${item.id}, 'price', this.value)" class="w-full p-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white rounded-lg outline-none text-sm focus:ring-2 focus:ring-accent transition">
+                    </div>
+                    <button type="button" onclick="removeItem(${item.id})" class="${items.length === 1 ? 'hidden' : ''} mb-1 p-2.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition" title="Remove">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                `;
+                container.appendChild(row);
+            });
+            updatePreview();
+        }
+
+        function addItem() {
+            items.push({ id: Date.now(), name: '', qty: 1, price: 0 });
+            renderItems();
+        }
+
+        function removeItem(id) {
+            if (items.length > 1) {
+                items = items.filter(i => i.id !== id);
+                renderItems();
+            }
+        }
+
+        function updateItem(id, field, value) {
+            const item = items.find(i => i.id === id);
+            if (item) {
+                item[field] = field === 'name' ? value : parseFloat(value) || 0;
+                updatePreview();
+            }
+        }
+
+        // --- Form Toggles ---
+        function togglePaymentOption() {
+            const isSplit = document.querySelector('input[name="payOption"]:checked').value === 'split';
+            const splitSection = document.getElementById('splitDetails');
+            isSplit ? splitSection.classList.remove('hidden') : splitSection.classList.add('hidden');
+            splitSection.classList.add(isSplit ? 'grid' : 'hidden');
+            if(isSplit) splitSection.classList.add('animate-fade-in');
+            updatePreview();
+        }
+
+        function togglePaymentMethod() {
+            const method = document.querySelector('input[name="payMethod"]:checked').value;
+            
+            document.getElementById('bankDetails').classList.add('hidden');
+            document.getElementById('upiDetails').classList.add('hidden');
+            document.getElementById('qrDetails').classList.add('hidden');
+
+            if (method === 'bank') {
+                const el = document.getElementById('bankDetails');
+                el.classList.remove('hidden');
+                el.classList.add('animate-fade-in');
+            }
+            if (method === 'upi') {
+                const el = document.getElementById('upiDetails');
+                el.classList.remove('hidden');
+                el.classList.add('animate-fade-in');
+            }
+            if (method === 'qr') {
+                const el = document.getElementById('qrDetails');
+                el.classList.remove('hidden');
+                el.classList.add('animate-fade-in');
+            }
+            
+            updatePreview();
+        }
+
+        // --- Image Upload Handlers ---
+        document.getElementById('logoInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById('previewLogo');
+                    img.src = e.target.result;
+                    img.classList.remove('hidden');
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        document.getElementById('qrInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById('previewQr');
+                    img.src = e.target.result;
+                    img.classList.remove('hidden');
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // --- Live Preview Logic ---
+        function updatePreview() {
+            const currency = document.getElementById('currency').value;
+            
+            document.getElementById('prevInvNum').innerText = document.getElementById('invNum').value || 'INV-001';
+            document.getElementById('prevClientName').innerText = document.getElementById('clientName').value || 'Client Name';
+            document.getElementById('prevClientEmail').innerText = document.getElementById('clientEmail').value || '';
+            document.getElementById('prevIssueDate').innerText = document.getElementById('issueDate').value || '--/--/----';
+            document.getElementById('prevDueDate').innerText = document.getElementById('dueDate').value || '--/--/----';
+            
+            document.querySelectorAll('.prevCurrency').forEach(el => el.innerText = currency);
+
+            const tbody = document.getElementById('prevItemsBody');
+            tbody.innerHTML = '';
+            let total = 0;
+
+            items.forEach(item => {
+                const amount = item.qty * item.price;
+                total += amount;
+                
+                if(item.name || amount > 0) {
+                    const tr = document.createElement('tr');
+                    tr.className = "border-b border-gray-100 text-gray-800";
+                    tr.innerHTML = `
+                        <td class="py-4 text-sm font-medium">${item.name || 'Item description'}</td>
+                        <td class="py-4 text-sm text-center">${item.qty}</td>
+                        <td class="py-4 text-sm text-right">${currency}${item.price.toFixed(2)}</td>
+                        <td class="py-4 text-sm font-bold text-right">${currency}${amount.toFixed(2)}</td>
+                    `;
+                    tbody.appendChild(tr);
+                }
+            });
+
+            document.getElementById('prevTotal').innerText = total.toFixed(2);
+
+            const payMethod = document.querySelector('input[name="payMethod"]:checked').value;
+            const isSplit = document.querySelector('input[name="payOption"]:checked').value === 'split';
+
+            const prevSplitBox = document.getElementById('prevSplitBox');
+            if (isSplit) {
+                prevSplitBox.classList.remove('hidden');
+                document.getElementById('prevSplitBefore').innerText = document.getElementById('splitBefore').value || '-';
+                document.getElementById('prevSplitAfter').innerText = document.getElementById('splitAfter').value || '-';
+            } else {
+                prevSplitBox.classList.add('hidden');
+            }
+
+            document.getElementById('prevBankBox').classList.add('hidden');
+            document.getElementById('prevUpiBox').classList.add('hidden');
+            document.getElementById('prevQrBox').classList.add('hidden');
+
+            if (payMethod === 'bank') {
+                document.getElementById('prevBankBox').classList.remove('hidden');
+                document.getElementById('prevBankName').innerText = document.getElementById('bankName').value || '-';
+                document.getElementById('prevBankAcc').innerText = document.getElementById('bankAcc').value || '-';
+                document.getElementById('prevBankIfsc').innerText = document.getElementById('bankIfsc').value || '-';
+            } else if (payMethod === 'upi') {
+                document.getElementById('prevUpiBox').classList.remove('hidden');
+                document.getElementById('prevUpiId').innerText = document.getElementById('upiId').value || '-';
+            } else if (payMethod === 'qr') {
+                document.getElementById('prevQrBox').classList.remove('hidden');
+            }
+        }
+
+        // --- PDF Generation ---
+        function downloadPDF() {
+            const element = document.getElementById('invoicePreview');
+            const invNum = document.getElementById('invNum').value || 'Invoice';
+            
+            const opt = {
+                margin:       [-0.1, -0.1, -0.1, -0.1], 
+                filename:     `${invNum}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, logging: false },
+                jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(element).save();
+        }
+    </script>
+</body>
+</html>
